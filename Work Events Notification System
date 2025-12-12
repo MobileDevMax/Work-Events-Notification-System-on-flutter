@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+void main() => runApp(MyApp());
+
+class MyApp extends StatelessWidget {
+  final FlutterLocalNotificationsPlugin flutterNotificationPlugin = FlutterLocalNotificationsPlugin();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Work Events Notification System',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: NotificationHomePage(notificationPlugin: flutterNotificationPlugin),
+    );
+  }
+}
+
+class NotificationHomePage extends StatefulWidget {
+  final FlutterLocalNotificationsPlugin notificationPlugin;
+
+  NotificationHomePage({required this.notificationPlugin});
+
+  @override
+  _NotificationHomePageState createState() => _NotificationHomePageState();
+}
+
+class _NotificationHomePageState extends State<NotificationHomePage> {
+  @override
+  void initState() {
+    super.initState();
+    _initializeNotifications();
+  }
+
+  void _initializeNotifications() async {
+    const AndroidInitializationSettings initializationSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+
+    final InitializationSettings initializationSettings = InitializationSettings(
+      android: initializationSettingsAndroid,
+    );
+
+    await widget.notificationPlugin.initialize(initializationSettings);
+  }
+
+  Future<void> _scheduleWorkEventNotification(String eventTitle, String eventDetails, DateTime scheduledTime) async {
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+        AndroidNotificationDetails(
+      'work_events_channel', 
+      'Work Events', 
+      channelDescription: 'Notifications for important work events',
+      importance: Importance.max,
+      priority: Priority.high,
+      showWhen: true,
+    );
+
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+    );
+
+    await widget.notificationPlugin.schedule(
+      0,
+      eventTitle,
+      eventDetails,
+      scheduledTime,
+      platformChannelSpecifics,
+      androidAllowWhileIdle: true,
+    );
+  }
+
+  void _notifyImportantMeeting() {
+    final DateTime scheduledTime = DateTime.now().add(Duration(seconds: 5));
+    _scheduleWorkEventNotification(
+      'Important Meeting',
+      'Don\'t forget the project meeting at 3 PM.',
+      scheduledTime,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Work Events Notification System'),
+      ),
+      body: Center(
+        child: ElevatedButton(
+          onPressed: _notifyImportantMeeting,
+          child: Text('Schedule Important Event Notification'),
+        ),
+      ),
+    );
+  }
+}
